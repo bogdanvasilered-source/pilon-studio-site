@@ -1,0 +1,68 @@
+# Static analysis (CodeQL) and secret scanning (Gitleaks).
+# Gitleaks needs no license for a personal GitHub account; an organization needs a free
+# GITLEAKS_LICENSE secret from gitleaks.io.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1" # every Monday, to catch newly published issues
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The repository is private on a free plan, so GitHub's code scanning page (Advanced
+    # Security) is not available: results are not uploaded. Instead the job fails and lists
+    # the findings in the log whenever CodeQL reports anything.
+    permissions:
+      contents: read
+      actions: read
+      security-events: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        with:
+          upload: never
+          output: codeql-results
+      - name: Fail on CodeQL findings
+        run: |
+          node -e '
+            const fs = require("fs");
+            const dir = "codeql-results";
+            const results = fs.readdirSync(dir).filter((f) => f.endsWith(".sarif"))
+              .flatMap((f) => JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8")).runs.flatMap((r) => r.results ?? []));
+            for (const r of results) {
+              const loc = r.locations?.[0]?.physicalLocation;
+              console.log(`::error file=${loc?.artifactLocation?.uri},line=${loc?.region?.startLine}::${r.ruleId}: ${r.message?.text}`);
+            }
+            console.log(`CodeQL findings: ${results.length}`);
+            process.exit(results.length ? 1 : 0);
+          '
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # the action lists a pull request's commits to scan them
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scan the whole history, not just the last commit
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

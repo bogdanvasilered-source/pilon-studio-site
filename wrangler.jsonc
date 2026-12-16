@@ -1,0 +1,46 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Cloudflare Worker for the site (built by @opennextjs/cloudflare).
+  // Free address until the domain exists: https://pilon-studio.<account>.workers.dev
+  "name": "pilon-studio",
+  // Runtime variables are managed in the Cloudflare dashboard; preserve them on deploy.
+  "keep_vars": true,
+  "main": "custom-worker.js",
+  "compatibility_date": "2026-10-01",
+  // global_fetch_strictly_public: server code can only fetch public internet addresses
+  // (blocks requests into Cloudflare-internal or private networks).
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+    // Required by @opennextjs/cloudflare 1.21 with run_worker_first: files are served only at
+    // their exact path, as Next.js does (the static assets hold no HTML pages).
+    "html_handling": "none",
+    "not_found_handling": "none",
+    // Safari needs byte ranges on video; custom-worker.js adds them for these files only.
+    "run_worker_first": ["/work/clips/*.mp4"]
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "pilon-studio"
+    }
+  ],
+  // Shared limit for the forms (see src/lib/rate-limit.ts): 5 requests per minute per hashed
+  // visitor key, counted across this Worker's instances. `namespace_id` is a number we choose;
+  // it must not be used by another rate limiter in the same Cloudflare account.
+  "ratelimits": [
+    {
+      "name": "CONTACT_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 5, "period": 60 }
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+  // Secrets are NOT set here. Set them once with:
+  //   npx wrangler secret put RESEND_API_KEY
+  //   npx wrangler secret put TURNSTILE_SECRET_KEY
+  // and the plain variables (CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL) in the Cloudflare dashboard.
+}

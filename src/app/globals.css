@@ -1,0 +1,502 @@
+@import "tailwindcss";
+
+/* Tokens are documented in DESIGN.md. The site is dark by design (brief: dark navy). */
+@theme {
+  --color-canvas: #07090f;
+  --color-surface: #0e121c;
+  --color-surface-2: #151a27;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.14);
+  --color-ink: #f2f4f8;
+  /* A warmer white for the serif: headlines and figures read as ink on paper next to the cool body text. */
+  --color-paper: #f6f2ea;
+  --color-ink-2: #a3a9b6;
+  --color-ink-3: #8a91a0;
+  --color-accent: #2997ff;
+  --color-violet: #8b7cff;
+
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+
+  /* Headlines and large figures: a serif display face at regular weight. */
+  --font-display: var(--font-newsreader), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+
+  --text-hero: clamp(2.75rem, 1.5rem + 5.2vw, 5.75rem);
+  --text-hero--line-height: 1.02;
+  --text-hero--letter-spacing: -0.024em;
+  --text-display: clamp(2.125rem, 1.45rem + 3vw, 4.125rem);
+  --text-display--line-height: 1.06;
+  --text-display--letter-spacing: -0.02em;
+  --text-figure: clamp(2.5rem, 1.6rem + 2.6vw, 4.25rem);
+  --text-figure--line-height: 1;
+  --text-figure--letter-spacing: -0.025em;
+  --text-figure-sm: clamp(2rem, 1.2rem + 1.6vw, 3rem);
+  --text-figure-sm--line-height: 1;
+  --text-figure-sm--letter-spacing: -0.025em;
+  /* The studio's name in the footer: between a row title and a section headline. */
+  --text-wordmark: clamp(2.25rem, 1.75rem + 1.6vw, 3.25rem);
+  --text-wordmark--line-height: 1;
+  --text-wordmark--letter-spacing: -0.02em;
+  --text-subhead: clamp(1.75rem, 1.45rem + 1.2vw, 2.5rem);
+  --text-subhead--line-height: 1.1;
+  --text-subhead--letter-spacing: -0.018em;
+  --text-title: clamp(1.5rem, 1.25rem + 1vw, 2.125rem);
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.022em;
+  --text-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+  --text-lead--line-height: 1.5;
+  --text-heading: clamp(1.25rem, 1.17rem + 0.3vw, 1.375rem);
+  --text-heading--line-height: 1.25;
+  --text-heading--letter-spacing: -0.02em;
+  --text-heading--font-weight: 600;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.5;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.4;
+
+  --radius-frame: 1.25rem;
+  /* The one shadow on the site: deep and soft, under frames, phones and floating controls. */
+  --shadow-frame: 0 40px 80px -40px rgb(0 0 0 / 0.8);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes hero-rise {
+  from {
+    transform: translateY(40px) scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes shutter-up {
+  from {
+    clip-path: inset(-0.25em 0 100% 0);
+    transform: translateY(0.6em);
+  }
+  to {
+    /* Room above for Î, Ș, Ă: the serif sets accents above the line box. */
+    clip-path: inset(-0.25em 0 -10% 0);
+    transform: none;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    background: var(--color-canvas);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Film grain over the whole page, barely visible, so the dark background is not flat.
+     A fixed, static tile: painted once, nothing moves on scroll. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: rgb(41 151 255 / 0.35);
+  }
+
+  /* Headings never leave one word alone on the last line; running text avoids short last lines. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dt,
+  dd,
+  figcaption,
+  summary {
+    text-wrap: pretty;
+  }
+
+  /* Native select menus follow the page on Windows too. */
+  select,
+  option {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+  }
+
+  a,
+  button,
+  summary,
+  label,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Reduced motion: states still change, they just do not travel. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* The serif belongs to the size utilities, so a headline needs no extra classes and every
+     page gets the same face. Weight 400; `<em>` inside gives the one italic word. */
+  .text-hero,
+  .text-display,
+  .text-subhead,
+  .text-wordmark,
+  .text-figure,
+  .text-figure-sm {
+    font-family: var(--font-display);
+    font-weight: 400;
+    /* The optical-size axis follows the rendered size: finer hairlines at 92px, sturdier at 28px. */
+    font-optical-sizing: auto;
+    font-kerning: normal;
+    font-variant-ligatures: common-ligatures;
+    color: var(--color-paper);
+    text-wrap: balance;
+    /* An opening quote or a final full stop may hang outside the text edge (where supported). */
+    hanging-punctuation: first allow-end;
+  }
+
+  /* The one italic word: the true italic, a touch tighter, with room before the punctuation after it. */
+  .text-hero em,
+  .text-display em,
+  .text-subhead em {
+    font-style: italic;
+    letter-spacing: -0.012em;
+  }
+
+  .text-figure,
+  .text-figure-sm {
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* The top of every page: the same distance under the header as on the home page. */
+  .page-top {
+    padding-top: 3.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .page-top {
+      padding-top: 6rem;
+    }
+  }
+
+  /* Section rhythm from DESIGN.md: 128px on phones, 192px on desktop. */
+  .section {
+    margin-top: 8rem;
+  }
+
+  /* The closing call gets a longer silence before it. */
+  .section-close {
+    margin-top: 9rem;
+  }
+
+  @media (min-width: 768px) {
+    .section {
+      margin-top: 12rem;
+    }
+
+    .section-close {
+      margin-top: 15rem;
+    }
+  }
+
+  /* One grid for every page: 12 columns with 32px gutters from 768px, a single column below.
+     Children take their place with `md:col-span-*` / `md:col-start-*`. */
+  .grid-12 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 768px) {
+    .grid-12 {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
+  }
+
+  /* Buttons (DESIGN.md): one filled pill per screen, a quiet pill for the rest. */
+  .btn {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.625rem 1.5rem;
+    font-size: 1rem;
+    line-height: 1.25;
+    font-weight: 500;
+    letter-spacing: -0.011em;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease-out,
+      transform 150ms var(--ease-out-soft);
+  }
+
+  .btn:active {
+    transform: scale(0.98);
+  }
+
+  .btn-primary {
+    background-color: var(--color-ink);
+    color: var(--color-canvas);
+  }
+
+  .btn-primary:hover {
+    background-color: #fff;
+  }
+
+  .btn-quiet {
+    background-color: rgb(255 255 255 / 0.07);
+    color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .btn-quiet:hover {
+    background-color: rgb(255 255 255 / 0.11);
+  }
+
+  /* The consent checkbox: drawn here, still a native checkbox underneath. */
+  .field-check {
+    appearance: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+    border-radius: 0.4375rem;
+    background-color: var(--color-surface);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    cursor: pointer;
+    transition:
+      background-color 150ms ease-out,
+      box-shadow 150ms ease-out;
+  }
+
+  .field-check:hover {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+  }
+
+  .field-check:checked {
+    background-color: var(--color-accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2304121f' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+    box-shadow: none;
+  }
+
+  .field-check[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 1.5px #ff9230;
+  }
+
+  @media (forced-colors: active) {
+    .field-check {
+      appearance: auto;
+    }
+  }
+
+  /* Links in running rows: the underline is always there, it only comes into view on hover. */
+  .link-quiet {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.5em;
+    transition:
+      color 150ms ease-out,
+      text-decoration-color 150ms ease-out,
+      text-underline-offset 150ms ease-out;
+  }
+
+  .link-quiet:hover,
+  .group:hover .link-quiet-group {
+    text-decoration-color: currentColor;
+    text-underline-offset: 0.3em;
+  }
+
+  .link-quiet:active {
+    opacity: 0.75;
+  }
+
+  .link-quiet-group {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.5em;
+    transition:
+      text-decoration-color 150ms ease-out,
+      text-underline-offset 150ms ease-out;
+  }
+
+  /* Photos and screenshots in a frame: a crisp 1px inner ring and one flat veil of the canvas
+     colour, so pictures with different colour casts sit together on the dark page. */
+  .media-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-frame);
+    background-color: var(--color-surface);
+  }
+
+  .media-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background-color: rgb(7 9 15 / 0.06);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+    pointer-events: none;
+  }
+
+  /* The same quiet grade on every listing photo (never on video, so poster and loop match). */
+  .media-grade {
+    filter: saturate(0.9) contrast(1.02);
+  }
+
+  /* A row of phones that scrolls sideways on small screens and snaps to each phone. */
+  .snap-row {
+    display: flex;
+    gap: 1.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1.25rem;
+    padding-inline: 1.25rem;
+    padding-bottom: 0.5rem;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .snap-row > * {
+    scroll-snap-align: start;
+    flex: 0 0 64%;
+    max-width: 17rem;
+  }
+
+  @media (min-width: 768px) {
+    .snap-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 2rem;
+      overflow: visible;
+      padding-inline: 0;
+      padding-bottom: 0;
+    }
+
+    .snap-row > * {
+      max-width: none;
+    }
+  }
+
+  .container-site {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .container-site {
+      padding-inline: 2rem;
+    }
+  }
+
+  .container-prose {
+    width: 100%;
+    max-width: 46rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  /* The one orchestrated load moment: the featured work rises into place.
+     Transform only, so the frame is visible from the first paint. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-rise {
+      animation: hero-rise 900ms var(--ease-out-soft) 120ms both;
+    }
+  }
+
+  /* Scroll-driven reveals (CSS only, no JavaScript). Browsers without scroll timelines and
+     people who prefer reduced motion simply see the content in place. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      /* Headings slide up from behind a mask as they enter the screen. */
+      .reveal-shutter {
+        animation: shutter-up linear both;
+        animation-timeline: view();
+        animation-range: entry 5% cover 28%;
+      }
+      /* Cards rise and come into focus one after another. */
+      .reveal-rise {
+        animation: rise-in linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 25%;
+      }
+    }
+  }
+
+  /* The one gradient on the site: the edge of the featured work frame. */
+  .frame-featured {
+    position: relative;
+    border-radius: var(--radius-frame);
+    background:
+      linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+      linear-gradient(140deg, rgb(41 151 255 / 0.6), rgb(139 124 255 / 0.45) 45%, rgb(255 255 255 / 0.08) 80%) border-box;
+    border: 1px solid transparent;
+  }
+}

@@ -1,0 +1,46 @@
+# Type check, lint, production build and dependency audit on every push and pull request.
+# Actions are pinned to full commit SHAs (the comment shows the release) so a moved tag
+# cannot change what runs. Dependabot keeps the pins up to date.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Build-time values only; no secrets are needed to build.
+      NEXT_PUBLIC_SITE_URL: https://example.invalid
+      CONTACT_DRY_RUN: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - name: Cloudflare bundle (OpenNext)
+        run: npm run cf:build
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --audit-level=high
+  # No dependency-review job: on a private repository it needs GitHub Advanced Security
+  # (paid). `npm audit` above covers new vulnerable dependencies in pull requests.
