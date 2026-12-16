@@ -46,7 +46,7 @@ async function serveClip(request, env) {
 // What this blocks: inline event handlers (onerror=, onclick=) and javascript: URLs, which no
 // hash can allow. The pages never put visitor input into a <script> element (React escapes
 // text; JSON-LD escapes "<"), which is the one thing hashes computed here would also cover.
-const SCRIPT = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi;
+const SCRIPT = /<script(\s[^>]*)?>([\s\S]*?)<\/script[^>]*>/gi; // browsers also end a script at "</script >"
 const JS_TYPE = /^\s*(text\/javascript|application\/javascript|module)?\s*$/i;
 
 async function inlineScriptHashes(html) {
