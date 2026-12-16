@@ -51,10 +51,6 @@ export const site = {
   // Public Calendly link for the free consultation (calendly.com/<user>/<event>).
   // While null, every "Programează" button goes to the contact page instead.
   bookingUrl: "https://calendly.com/bogdanvasilered-udxz/consultanta-ai" as string | null,
-  // The "Personalizează-ți clipurile" page is still being built. Its links and its sitemap entry show
-  // only where NEXT_PUBLIC_ENABLE_CUSTOMIZE=true (locally, in .env.local). Remove the flag when the
-  // page is published.
-  customizeEnabled: process.env.NEXT_PUBLIC_ENABLE_CUSTOMIZE === "true",
 } as const;
 
 export const nav = [

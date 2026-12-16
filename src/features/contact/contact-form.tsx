@@ -37,19 +37,17 @@ export function ContactForm({
   privacyHref: string;
 }) {
   const [state, formAction, pending] = useActionState(submitContact, initialState);
-  const startedAtRef = useRef<HTMLInputElement>(null);
-  const loadedAt = useRef("");
+  const fillMsRef = useRef<HTMLInputElement>(null);
+  const loadedAt = useRef<number | null>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const serviceRef = useRef<HTMLSelectElement>(null);
   const turnstileEl = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | undefined>(undefined);
 
-  // Read on the client so the form itself stays fully prerendered (and works without JS).
+  // Read on the client so the form itself stays fully prerendered.
   // Links from service pages preselect the service: /contact?serviciu=<slug> (also on /en/contact).
   useEffect(() => {
-    // When the form appeared: the server rejects submissions without it (minimum fill time).
-    loadedAt.current = String(Date.now());
-    if (startedAtRef.current) startedAtRef.current.value = loadedAt.current;
+    loadedAt.current = performance.now();
     const requested = new URLSearchParams(window.location.search).get("serviciu");
     const select = serviceRef.current;
     if (requested && select && !select.value && Array.from(select.options).some((o) => o.value === requested)) {
@@ -61,6 +59,7 @@ export function ContactForm({
     if (!SITE_KEY || !window.turnstile || !turnstileEl.current || widgetId.current) return;
     widgetId.current = window.turnstile.render(turnstileEl.current, {
       sitekey: SITE_KEY,
+      action: "contact",
       theme: "dark",
       language: locale,
       appearance: "interaction-only",
@@ -79,12 +78,10 @@ export function ContactForm({
   // and move focus to the result so keyboard and screen-reader users hear it.
   // React resets the form after each submission; a <select> does not return to its new
   // defaultValue on reset, so restore the chosen service from what the server echoed back.
-  // The reset also empties `startedAt`: put the load time back, or the next try would be dropped.
   useEffect(() => {
     if (state.status === "idle") return;
-    if (widgetId.current) window.turnstile?.reset(widgetId.current);
+    if (widgetId.current && turnstileEl.current) window.turnstile?.reset(widgetId.current);
     if (serviceRef.current && state.values?.service) serviceRef.current.value = state.values.service;
-    if (startedAtRef.current) startedAtRef.current.value = loadedAt.current;
     statusRef.current?.focus();
   }, [state]);
 
@@ -102,7 +99,17 @@ export function ContactForm({
   const err = state.fieldErrors ?? {};
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-6" aria-describedby="form-status">
+    <form
+      action={formAction}
+      onSubmit={() => {
+        if (fillMsRef.current && loadedAt.current !== null) {
+          fillMsRef.current.value = String(performance.now() - loadedAt.current);
+        }
+      }}
+      noValidate
+      className="flex flex-col gap-6"
+      aria-describedby="form-status"
+    >
       {SITE_KEY && (
         <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={renderTurnstile} />
       )}
@@ -162,7 +169,7 @@ export function ContactForm({
         <label htmlFor="website">Website</label>
         <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
-      <input ref={startedAtRef} type="hidden" name="startedAt" defaultValue="" />
+      <input ref={fillMsRef} type="hidden" name="fillMs" defaultValue="" />
 
       <div>
         <label className="flex min-h-11 cursor-pointer items-start gap-3 text-small text-ink-2">

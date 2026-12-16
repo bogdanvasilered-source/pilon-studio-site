@@ -20,8 +20,6 @@ export const chrome: typeof Ro.chrome = {
   consultation: "Free consultation",
   language: "Site language",
   // The video preferences form exists in Romanian only and is not linked from the English pages.
-  customize: "Customize your videos",
-  customizeShort: "Customize",
   footerTagline: "A founder-led digital studio. Videos, websites, AI automation and 360° tours.",
   footerServices: "Services",
   footerStudio: "Studio",
@@ -132,6 +130,8 @@ export const contactForm: typeof Ro.contactForm = {
 };
 
 export const contactMessages: typeof Ro.contactMessages = {
+  tooFast: "Your message wasn’t sent. Please wait 3 seconds and try again.",
+  dryRun: "This form is in test mode. Your message wasn’t sent.",
   nameMin: "Please enter your name.",
   nameMax: "That name is too long.",
   emailInvalid: "Please enter a valid email address.",

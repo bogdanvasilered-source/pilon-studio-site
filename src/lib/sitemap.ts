@@ -16,7 +16,6 @@ export function sitemapFor(locale: Locale): MetadataRoute.Sitemap {
     ...projects.map((p) => `/portofoliu/${p.slug}`),
     "/despre",
     "/contact",
-    ...(locale === "ro" && site.customizeEnabled ? ["/personalizeaza"] : []),
     "/politica-confidentialitate",
     // Romanian only: the terms cite Romanian consumer law.
     ...(locale === "ro" ? ["/termeni"] : []),

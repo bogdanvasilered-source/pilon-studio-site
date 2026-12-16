@@ -1,6 +1,10 @@
 import "server-only";
 
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const allowedHosts = new Set(["pilonstudio.ro", "pilonstudio.com"]);
+if (process.env.NODE_ENV === "development") {
+  for (const host of ["localhost", "en.localhost", "127.0.0.1"]) allowedHosts.add(host);
+}
 
 const secretKey = () => process.env.TURNSTILE_SECRET_KEY?.trim() ?? "";
 
@@ -28,8 +32,13 @@ export async function checkTurnstile(token: string, ip?: string): Promise<Turnst
   try {
     const res = await fetch(VERIFY_URL, { method: "POST", body, signal: AbortSignal.timeout(5000) });
     if (!res.ok) return "failed";
-    const data = (await res.json()) as { success?: boolean };
-    return data.success === true ? "passed" : "failed";
+    const data = (await res.json()) as { success?: boolean; hostname?: string; action?: string };
+    if (data.success !== true) return "failed";
+    // Cloudflare's public test key returns example.com and no action. Never accept it for delivery.
+    if (process.env.CONTACT_DRY_RUN === "true" && secret === "1x0000000000000000000000000000000AA" && data.hostname === "example.com") {
+      return "passed";
+    }
+    return data.action === "contact" && allowedHosts.has(data.hostname ?? "") ? "passed" : "failed";
   } catch {
     return "failed";
   }

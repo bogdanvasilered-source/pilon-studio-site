@@ -34,8 +34,8 @@ const EN_HOST = isDev ? "en\\.localhost(?::\\d+)?" : "pilonstudio\\.com";
 // experimental SRI option below adds integrity hashes to our script files.
 // 'unsafe-inline' for scripts is only for `next dev` and `next start`. The App Router streams its
 // page data in small inline scripts that a static page cannot nonce, so in production
-// custom-worker.js replaces 'unsafe-inline' with the SHA-256 hashes of each page's own inline
-// scripts. Styles keep 'unsafe-inline': next/image and Motion set inline style attributes.
+// the build script generates a per-page hash list for custom-worker.js. Styles retain
+// 'unsafe-inline' for next/image and Motion.
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${TURNSTILE_ORIGIN}${isDev ? " 'unsafe-eval'" : ""}`,
@@ -108,7 +108,11 @@ const nextConfig: NextConfig = {
   // old pilonstudio.ro/en addresses move there for good, and /en never shows on the .com.
   async redirects() {
     // Web security is no longer offered (14 Dec 2026): its old page sends people to the services list.
-    const retired = [{ source: "/servicii/cybersecurity", destination: "/servicii", permanent: true }];
+    const retired = [
+      { source: "/servicii/cybersecurity", destination: "/servicii", permanent: true },
+      // Old bookmarks should reach the video service until a customization page exists.
+      { source: "/personalizeaza", destination: "/servicii/social-media", permanent: false },
+    ];
     if (!enSite) {
       return [
         ...retired,

@@ -46,9 +46,11 @@ export function PhoneFrame({
   const video = useRef<HTMLVideoElement>(null);
   const reduce = useReducedMotion();
   const inView = useInView(ref, { amount: 0.5 });
-  const [paused, setPaused] = useState(false);
+  const [manualPause, setManualPause] = useState<boolean | null>(null);
+  const [running, setRunning] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [loud, setLoud] = useState(false);
+  const paused = manualPause ?? Boolean(reduce && !loud);
   const base = `/work/clips/${clip}`;
 
   // Out of sight, out of earshot.
@@ -63,13 +65,13 @@ export function PhoneFrame({
       el.muted = true;
       el.load();
     }
-    if (inView && !paused && (loud || !reduce)) {
+    if (inView && !paused) {
       // Autoplay can be refused (battery saver): the poster simply stays.
       el.play().catch(() => {});
     } else {
       el.pause();
     }
-  }, [inView, paused, loud, reduce]);
+  }, [inView, paused, loud]);
 
   useEffect(() => {
     const quiet = (e: Event) => {
@@ -78,6 +80,14 @@ export function PhoneFrame({
     window.addEventListener(SOUND_EVENT, quiet);
     return () => window.removeEventListener(SOUND_EVENT, quiet);
   }, [clip]);
+
+  const togglePlayback = () => {
+    const el = video.current;
+    if (!el) return;
+    setManualPause(!el.paused);
+    if (el.paused) void el.play().catch(() => {});
+    else el.pause();
+  };
 
   const toggleSound = () => {
     const el = video.current;
@@ -92,7 +102,7 @@ export function PhoneFrame({
     el.volume = 1;
     el.load();
     setPlaying(false);
-    setPaused(false);
+    setManualPause(null);
     setLoud(true);
     el.play().catch((err: DOMException) => {
       // A new source interrupting the old one is harmless; a real refusal goes back to quiet.
@@ -114,7 +124,9 @@ export function PhoneFrame({
           playsInline
           preload="none"
           disablePictureInPicture
-          onPlaying={() => setPlaying(true)}
+          onPlaying={() => { setPlaying(true); setRunning(true); }}
+          onPause={() => setRunning(false)}
+          onEmptied={() => { setPlaying(false); setRunning(false); }}
           className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${playing ? "opacity-100" : "opacity-0"}`}
         >
           <source src={`${base}.webm`} type="video/webm" />
@@ -136,12 +148,12 @@ export function PhoneFrame({
         )}
         <button
           type="button"
-          onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? t.play : t.pause}
+          onClick={togglePlayback}
+          aria-label={running ? t.pause : t.play}
           className="group/ctl absolute right-1 bottom-1 z-[3] inline-flex size-11 items-center justify-center rounded-full transition-transform duration-150 active:scale-[0.94]"
         >
           <span className={`${controlFace} w-8 group-hover/ctl:bg-black/85`}>
-            {paused ? <Play aria-hidden className="size-3.5" /> : <Pause aria-hidden className="size-3.5" />}
+            {running ? <Pause aria-hidden className="size-3.5" /> : <Play aria-hidden className="size-3.5" />}
           </span>
         </button>
       </div>

@@ -22,8 +22,9 @@ cp .env.example .env.local   # pe Windows: copy .env.example .env.local
 npm run dev                  # http://localhost:3000
 ```
 
-Cu `CONTACT_DRY_RUN=true` formularul funcționează, dar nu trimite email: în terminal apare doar o
-linie de confirmare, fără date personale.
+Cu `CONTACT_DRY_RUN=true`, formularul afișează un mesaj de test și păstrează datele completate.
+Nu trimite email. Pentru livrare reală, dezactivează modul de test și configurează Resend și
+Turnstile pentru domeniile active.
 
 ## Comenzi
 
@@ -33,7 +34,8 @@ linie de confirmare, fără date personale.
 | `npm run typecheck` | verificare TypeScript |
 | `npm run lint` | ESLint, cu zero avertismente acceptate |
 | `npm run build` | build de producție |
-| `npm run check` | toate trei de mai sus, în ordine |
+| `npm test` | teste locale pentru formular, protecții și redare video |
+| `npm run check` | verificare TypeScript, lint, teste și build |
 | `npm run audit:deps` | caută vulnerabilități în dependențe |
 | `npm run preview` | construiește pentru Cloudflare și rulează local în simulator (port 8787) |
 
@@ -50,21 +52,27 @@ src/
   lib/            validare (Zod), Turnstile, limita de cereri, email, SEO
   config/         datele firmei (site.ts) și adresele tururilor 360° (tours.ts)
 public/work/      imaginile proiectelor și clipurile (poster WebP, buclă WebM/MP4, varianta cu sunet)
-custom-worker.js  Worker Cloudflare: răspunsuri 206 pentru video (Safari) și CSP cu hash-uri
+custom-worker.js  Worker Cloudflare pentru video și antete HTTP
+worker/           redare MP4 pe intervale, politica CSP și șablonul antetelor statice
+scripts/          calculul hash-urilor CSP și generarea public/_headers la build
 .github/          CI, CodeQL, Dependabot
 ```
 
 ## Variabile de mediu
 
-Lista completă, cu explicații, e în `.env.example`. În git e doar acest șablon, fără valori reale.
+Variabilele de configurare sunt explicate în `.env.example`. În git e doar acest șablon, fără valori reale.
 Valorile reale stau doar în setările găzduirii. Secrete: `RESEND_API_KEY` și
 `TURNSTILE_SECRET_KEY` (niciodată cu prefixul `NEXT_PUBLIC_`).
 
 ## Publicare
 
+Setează `ENABLE_HSTS=true` la build numai când toate subdomeniile acceptă HTTPS.
+Pentru testare locală folosește `npm run preview`, care pregătește și cache-ul static OpenNext.
+Păstrează fișierele generate și pachetul Worker din același build.
+
 Cloudflare Workers Builds construiește pe Linux la fiecare push pe `main`
 (`npx opennextjs-cloudflare build`, apoi `npx opennextjs-cloudflare deploy`). Înainte, GitHub
-Actions rulează verificarea de tipuri, ESLint, build-ul, build-ul Cloudflare, `npm audit` și
+Actions rulează verificarea de tipuri, ESLint, testele, build-ul, build-ul Cloudflare, `npm audit` și
 CodeQL. `wrangler.jsonc` are `keep_vars: true`, ca deploy-urile să păstreze variabilele din
 panoul Cloudflare.
 
