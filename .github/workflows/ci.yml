@@ -37,10 +37,11 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm test
       - run: npm run build
       - name: Cloudflare bundle (OpenNext)
         run: npm run cf:build
-      - name: Dependency audit (fails on high or critical)
-        run: npm audit --audit-level=high
+      - name: Dependency audit (fails on moderate or higher)
+        run: npm run audit:deps
   # No dependency-review job: on a private repository it needs GitHub Advanced Security
   # (paid). `npm audit` above covers new vulnerable dependencies in pull requests.

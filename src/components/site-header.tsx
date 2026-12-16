@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, SlidersHorizontal, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { absoluteUrl, site } from "@/config/site";
 import { chrome as en } from "@/content/en/ui";
@@ -62,21 +62,6 @@ export function SiteHeader({ locale }: { locale: Locale }) {
 
         <div className="flex items-center gap-2">
           {locale === "ro" && site.enSite && <EnglishSiteLink pathname={pathname} label={t.language} className="hidden @3xl:inline-flex" />}
-          {/* Separate from the main call to action: agencies that already work with us set up their clips here.
-              The form exists in Romanian only, so the English pages leave it out. Between 48 and 80rem,
-              next to the menu and the language switch, it shows as an icon (its name stays for screen readers). */}
-          {locale === "ro" && site.customizeEnabled && (
-            <Link
-              href="/personalizeaza"
-              aria-current={pathname === "/personalizeaza" ? "page" : undefined}
-              title={t.customize}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3.5 text-small font-medium text-ink ring-1 ring-line transition-[background-color,box-shadow,transform] duration-150 hover:bg-white/[0.05] hover:ring-line-strong active:scale-[0.98] aria-[current=page]:ring-accent/70 @3xl:@max-7xl:w-11 @3xl:@max-7xl:px-0"
-            >
-              <SlidersHorizontal aria-hidden className="size-4 shrink-0 text-accent" />
-              <span className="@3xl:@max-7xl:sr-only @7xl:hidden">{t.customizeShort}</span>
-              <span className="hidden @7xl:inline">{t.customize}</span>
-            </Link>
-          )}
           {/* Hidden between 48 and 64rem, where the full menu and the language switch fill the bar;
               every page there has the booking button in its content. */}
           <Link

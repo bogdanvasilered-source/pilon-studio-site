@@ -83,18 +83,23 @@ class LayeredLimiter implements RateLimiter {
   private memory = new InstanceMemoryLimiter();
   private warned = false;
 
+  private memoryOnly() {
+    if (!this.warned && process.env.NODE_ENV === "production") {
+      console.error("[rate-limit] shared limiter unavailable, using instance memory only");
+      this.warned = true;
+    }
+    return true;
+  }
+
   async allow(key: string) {
     if (!(await this.memory.allow(key))) return false;
     const binding = sharedBinding();
-    if (!binding) return true;
+    if (!binding) return this.memoryOnly();
     try {
       return (await binding.limit({ key })).success;
     } catch {
       // The shared limiter is an extra layer: if it is unavailable, the memory verdict stands.
-      // Logged once per instance (the locally simulated binding can fail on every call).
-      if (!this.warned) console.error("[rate-limit] shared limiter unavailable, using instance memory only");
-      this.warned = true;
-      return true;
+      return this.memoryOnly();
     }
   }
 }

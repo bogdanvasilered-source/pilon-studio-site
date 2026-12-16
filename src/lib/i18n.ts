@@ -18,7 +18,7 @@ const pairs = [
 
 const within = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
-/** The same page in the other language, or null when it has no counterpart (e.g. /personalizeaza). */
+/** The same page in the other language, or null when it has no counterpart (e.g. /termeni). */
 export function translatePath(pathname: string, from: Locale): string | null {
   if (pathname === "/") return "/";
   const [a, b] = from === "ro" ? [0, 1] : [1, 0];

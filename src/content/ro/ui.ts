@@ -16,8 +16,6 @@ export const chrome = {
   closeMenu: "Închide meniul",
   consultation: "Consultație gratuită",
   language: "Limba site-ului",
-  customize: "Personalizează-ți clipurile",
-  customizeShort: "Personalizează",
   footerTagline: "Studio digital condus de fondator. Clipuri, website-uri, automatizări AI și tururi 360°.",
   footerServices: "Servicii",
   footerStudio: "Studio",
@@ -135,6 +133,8 @@ export const contactForm = {
 
 /** Messages the server returns for the contact form: validation and delivery. */
 export const contactMessages = {
+  tooFast: "Mesajul nu a fost trimis. Așteaptă 3 secunde și încearcă din nou.",
+  dryRun: "Formularul este în modul de testare. Mesajul nu a fost trimis.",
   nameMin: "Scrie numele tău.",
   nameMax: "Numele e prea lung.",
   emailInvalid: "Scrie o adresă de email validă.",

@@ -26,18 +26,26 @@ export async function submitContact(_prev: ContactState, formData: FormData): Pr
   const locale = contactLocaleSchema.parse(text("locale"));
   const m = contactMessagesFor(locale);
 
-  // Honeypot and fill time: bots get a normal-looking success and nothing is sent.
+  const raw = {
+    name: text("name"),
+    email: text("email"),
+    phone: text("phone"),
+    service: text("service"),
+    message: text("message"),
+    consent: text("consent"),
+  };
+  // Restore only the visible fields, even on early rejection. Never echo a challenge token.
+  const values = Object.fromEntries(Object.entries(raw).map(([k, val]) => [k, val.slice(0, 3000)]));
+
   if (text("website") !== "") {
     blocked("honeypot");
-    return { status: "success" };
+    return { status: "error", message: m.generic, values };
   }
-  // The form stamps `startedAt` when it loads. Missing, empty, zero, not a number or in the
-  // future all count as "too fast": only a real past timestamp can pass.
-  const startedAt = Number(text("startedAt"));
-  const filledLongEnough = Number.isFinite(startedAt) && startedAt > 0 && Date.now() - startedAt >= MIN_FILL_MS;
-  if (!filledLongEnough) {
+  // A client-side timing hint, independent of clock skew. Autofill users can retry.
+  const fillMs = Number(text("fillMs"));
+  if (!Number.isFinite(fillMs) || fillMs < MIN_FILL_MS) {
     blocked("too-fast");
-    return { status: "success" };
+    return { status: "error", message: m.tooFast, values };
   }
 
   const requestHeaders = await headers();
@@ -49,19 +57,8 @@ export async function submitContact(_prev: ContactState, formData: FormData): Pr
 
   if (!(await getRateLimiter().allow(await rateLimitKey(ip)))) {
     blocked("rate-limit");
-    return { status: "error", message: m.rateLimited };
+    return { status: "error", message: m.rateLimited, values };
   }
-
-  const raw = {
-    name: text("name"),
-    email: text("email"),
-    phone: text("phone"),
-    service: text("service"),
-    message: text("message"),
-    consent: text("consent"),
-  };
-  // Echoed back so a failed submission keeps what the person typed. Capped to the field limits.
-  const values = Object.fromEntries(Object.entries(raw).map(([k, val]) => [k, val.slice(0, 3000)]));
 
   const parsed = contactSchemaFor(locale).safeParse(raw);
   if (!parsed.success) {
@@ -83,6 +80,7 @@ export async function submitContact(_prev: ContactState, formData: FormData): Pr
 
   const result = await sendContactEmail(parsed.data);
   if (!result.ok) return { status: "error", message: m.generic, values };
+  if (result.dryRun) return { status: "error", message: m.dryRun, values };
 
   return { status: "success" };
 }

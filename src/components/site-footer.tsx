@@ -49,7 +49,6 @@ export function SiteFooter({ services, locale }: { services: FooterServices; loc
                 </FooterLink>
               ))}
             {/* The clip preferences form exists in Romanian only. */}
-            {locale === "ro" && site.customizeEnabled && <FooterLink href="/personalizeaza">{t.customize}</FooterLink>}
           </FooterColumn>
 
           <FooterColumn title={t.footerContact} className="@5xl:col-span-3">
